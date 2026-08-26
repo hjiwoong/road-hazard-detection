@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>관리자 로그인 — 도로 위험 감지</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            background-color: #f0f2f5;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;      
+            justify-content: center;  
+        }
+        .login-card {
+            width: 100%;
+            max-width: 400px;
+            border: none;
+            border-radius: 12px;
+        }
+        .login-header {
+            background-color: #1e2a3a;   
+            color: #fff;
+            border-radius: 12px 12px 0 0;
+        }
+    </style>
+</head>
+<body>
+
+<div class="card login-card shadow-sm">
+    <div class="card-header login-header text-center py-4">
+        <div style="font-size:2rem;">🚧</div>
+        <h5 class="fw-bold mb-1">도로 위험 감지</h5>
+        <div class="small opacity-75">관리자 로그인</div>
+    </div>
+    <div class="card-body p-4">
+
+                <form id="loginForm">
+                        <div class="mb-3">
+                <label class="form-label fw-bold small" for="emailInput">이메일</label>
+                <input type="email" class="form-control" id="emailInput"
+                       placeholder="admin@test.com" required>
+            </div>
+                        <div class="mb-3">
+                <label class="form-label fw-bold small" for="passwordInput">비밀번호</label>
+                <input type="password" class="form-control" id="passwordInput"
+                       placeholder="••••••••" required>
+            </div>
+
+                        <button type="submit" class="btn btn-primary w-100 fw-bold" id="loginBtn">
+                로그인
+            </button>
+        </form>
+
+                <div class="alert alert-danger mt-3 mb-0 py-2 small d-none" id="errorAlert"></div>
+
+        <div class="text-center text-muted small mt-3">
+            관리자 계정만 접속할 수 있습니다
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+<script src="/static/js/api.js"></script>
+
+<script>
+function showError(message) {
+    const alertEl = document.querySelector("#errorAlert");
+    alertEl.textContent = message;
+    alertEl.classList.remove("d-none");
+}
+
+document.querySelector("#loginForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+
+    const email    = document.querySelector("#emailInput").value.trim();
+    const password = document.querySelector("#passwordInput").value;
+    const loginBtn = document.querySelector("#loginBtn");
+
+    document.querySelector("#errorAlert").classList.add("d-none");
+
+    loginBtn.disabled  = true;
+    loginBtn.innerHTML = `<span class="spinner-border spinner-border-sm me-1"></span> 로그인 중...`;
+
+    try {
+        const data = await apiPost("/users/login", { email, password });
+
+        saveToken(data.access_token);
+
+        const payload = getPayload();
+        if (!payload || payload.role !== "admin") {
+            removeToken();
+            showError("관리자 권한이 필요합니다.");
+            return;
+        }
+
+        window.location.href = "/static/admin.html";
+
+    } catch (error) {
+        showError(error.message);
+
+    } finally {
+        loginBtn.disabled  = false;
+        loginBtn.innerHTML = "로그인";
+    }
+});
+</script>
+</body>
+</html>
