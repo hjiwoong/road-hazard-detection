@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "212400611897",
+    "project_id": "road-hazard-app-33fce",
+    "storage_bucket": "road-hazard-app-33fce.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:212400611897:android:1f6b8468fa33248d2623e8",
+        "android_client_info": {
+          "package_name": "com.example.road_hazard_app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "212400611897-lmjikffd1a0bu9dg5pf4hqvgn85h5j30.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.road_hazard_app",
+            "certificate_hash": "2587737782914d01f7c3b1e108a337a92624041d"
+          }
+        },
+        {
+          "client_id": "212400611897-dupb7d1bhs782fcb0c7fnumpr03b9otn.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCNw5DFtC52f7DTXY6vjHjhWYqMdEvHGts"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "212400611897-dupb7d1bhs782fcb0c7fnumpr03b9otn.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
