@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>관리자 대시보드 — 도로 위험 감지</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #f0f2f5; }
+
+        
+        
+        #wrapper {
+            display: flex;          
+            min-height: 100vh;      
+        }
+        #sidebar {
+            width: 220px;
+            min-width: 220px;
+            background-color: #1e2a3a;  
+            color: #cbd5e1;
+            padding-top: 1rem;
+        }
+        #sidebar .nav-link {
+            color: #94a3b8;          
+            border-radius: 8px;
+            margin: 2px 8px;
+            padding: 10px 14px;
+            font-size: 0.9rem;
+            transition: background 0.15s;
+        }
+        #sidebar .nav-link:hover,
+        #sidebar .nav-link.active {
+            background-color: #0d6efd;  
+            color: #fff;
+        }
+        #sidebar .sidebar-brand {
+            font-size: 1rem;
+            font-weight: bold;
+            color: #e2e8f0;
+            padding: 0 1rem 1rem;
+            border-bottom: 1px solid #334155;
+            margin-bottom: 0.5rem;
+        }
+        #mainContent {
+            flex: 1;                  
+            overflow-y: auto;         
+            padding: 1.5rem;
+        }
+
+        
+        .stat-card {
+            border: none;
+            border-radius: 12px;
+        }
+        .stat-card .stat-icon {
+            font-size: 2rem;
+            opacity: 0.8;
+        }
+        .stat-card .stat-value {
+            font-size: 2rem;
+            font-weight: 800;
+        }
+
+        
+        .chart-container {
+            position: relative;
+            height: 260px;
+        }
+
+        
+        .table thead th {
+            background-color: #343a40;
+            color: #fff;
+            white-space: nowrap;
+        }
+
+        
+        @media (max-width: 768px) {
+            #sidebar { display: none !important; }
+            
+        }
+    </style>
+</head>
+<body>
+
+<nav class="navbar navbar-dark bg-dark shadow-sm sticky-top">
+        <div class="container-fluid">
+                        <button class="btn btn-outline-light btn-sm d-md-none"
+                data-bs-toggle="offcanvas"
+                data-bs-target="#mobileSidebar">
+            ☰ 메뉴
+        </button>
+        <a class="navbar-brand fw-bold" href="/static/admin.html">
+            🚧 관리자 대시보드
+        </a>
+        <div class="d-flex align-items-center gap-2">
+            <span class="text-light small" id="adminNameDisplay"></span>
+            <button class="btn btn-danger btn-sm" id="logoutBtn">
+                로그아웃
+            </button>
+        </div>
+    </div>
+</nav>
+
+<div class="offcanvas offcanvas-start" id="mobileSidebar" tabindex="-1">
+        <div class="offcanvas-header bg-dark text-white">
+        <h6 class="offcanvas-title fw-bold">🚧 관리자 메뉴</h6>
+        <button class="btn-close btn-close-white" data-bs-dismiss="offcanvas"></button>
+    </div>
+    <div class="offcanvas-body p-0 bg-dark">
+                <nav class="nav flex-column pt-2">
+            <a class="nav-link text-light" href="#" onclick="showSection('stats')">📊 통계</a>
+            <a class="nav-link text-light" href="#" onclick="showSection('users')">👥 회원 관리</a>
+            <a class="nav-link text-light" href="#" onclick="showSection('hazards')">🚧 신고 관리</a>
+        </nav>
+    </div>
+</div>
+
+<div id="wrapper">
+
+        <div id="sidebar">
+        <div class="sidebar-brand">🚧 관리자 메뉴</div>
+        <nav class="nav flex-column">
+                        <a class="nav-link active" href="#" onclick="showSection('stats', this)">
+                📊 통계 대시보드
+            </a>
+            <a class="nav-link" href="#" onclick="showSection('users', this)">
+                👥 회원 관리
+            </a>
+            <a class="nav-link" href="#" onclick="showSection('hazards', this)">
+                🚧 신고 관리
+            </a>
+        </nav>
+    </div>
+
+        <div id="mainContent">
+
+                <nav aria-label="breadcrumb" class="mb-3">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="/static/admin.html">홈</a></li>
+                <li class="breadcrumb-item active" id="breadcrumbCurrent">통계 대시보드</li>
+            </ol>
+        </nav>
+
+                <section id="statsSection">
+
+            <h4 class="fw-bold mb-4">📊 통계 대시보드</h4>
+
+                                    <div class="row row-cols-1 row-cols-sm-2 row-cols-xl-4 g-3 mb-4">
+
+                                <div class="col">
+                                        <div class="card text-bg-primary stat-card h-100 shadow-sm">
+                        <div class="card-body d-flex align-items-center gap-3">
+                            <div class="stat-icon">📅</div>
+                            <div>
+                                <div class="small opacity-75">오늘 신고</div>
+                                <div class="stat-value" id="todayHazards">—</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                                <div class="col">
+                    <div class="card text-bg-success stat-card h-100 shadow-sm">
+                        <div class="card-body d-flex align-items-center gap-3">
+                            <div class="stat-icon">👥</div>
+                            <div>
+                                <div class="small opacity-75">총 회원</div>
+                                <div class="stat-value" id="totalUsers">—</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                                <div class="col">
+                    <div class="card text-bg-warning stat-card h-100 shadow-sm">
+                        <div class="card-body d-flex align-items-center gap-3">
+                            <div class="stat-icon">📋</div>
+                            <div>
+                                <div class="small opacity-75">전체 신고</div>
+                                <div class="stat-value" id="totalHazards">—</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                                <div class="col">
+                    <div class="card text-bg-danger stat-card h-100 shadow-sm">
+                        <div class="card-body d-flex align-items-center gap-3">
+                            <div class="stat-icon">🚨</div>
+                            <div>
+                                <div class="small opacity-75">긴급 신고</div>
+                                <div class="stat-value" id="urgentHazards">—</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+                        <div class="row g-3 mb-4">
+
+                                <div class="col-lg-6">
+                    <div class="card shadow-sm h-100">
+                        <div class="card-header fw-bold bg-white border-bottom">
+                            🚧 종류별 신고 건수
+                        </div>
+                        <div class="card-body">
+                            <div class="text-center py-3" id="typeSpinner">
+                                <div class="spinner-border text-primary" role="status"></div>
+                            </div>
+                            <div class="chart-container d-none" id="typeChartWrap">
+                                                                <canvas id="typeChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                                <div class="col-lg-6">
+                    <div class="card shadow-sm h-100">
+                        <div class="card-header fw-bold bg-white border-bottom">
+                            📈 상태별 처리 현황
+                        </div>
+                        <div class="card-body">
+                            <div class="text-center py-3" id="statusSpinner">
+                                <div class="spinner-border text-primary" role="status"></div>
+                            </div>
+                            <div class="chart-container d-none" id="statusChartWrap">
+                                <canvas id="statusChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+                <section id="usersSection" class="d-none">
+
+            <h4 class="fw-bold mb-4">👥 회원 관리</h4>
+
+                        <div class="card shadow-sm">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                    <span class="fw-bold">전체 회원</span>
+                    <span class="badge bg-secondary" id="userTotalBadge">-</span>
+                </div>
+                <div class="card-body">
+                                                            <div class="input-group mb-3" style="max-width:360px;">
+                        <input type="text"
+                               class="form-control"
+                               id="userSearchInput"
+                               placeholder="이메일 또는 이름 검색">
+                                                <button class="btn btn-outline-secondary"
+                                id="userSearchBtn">
+                            🔍 검색
+                        </button>
+                    </div>
+
+                                        <div class="text-center py-3 d-none" id="userSpinner">
+                        <div class="spinner-border text-primary" role="status"></div>
+                    </div>
+
+                                        <div class="table-responsive d-none" id="userTableWrap">
+                                                <table class="table table-striped table-hover table-sm mb-0">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>이메일</th>
+                                    <th>이름</th>
+                                    <th>권한</th>
+                                    <th>가입 방식</th>
+                                    <th>가입일</th>
+                                </tr>
+                            </thead>
+                            <tbody id="userTableBody"></tbody>
+                        </table>
+                    </div>
+
+                                        <div class="alert alert-light text-center d-none" id="userEmpty">
+                        검색 결과가 없습니다.
+                    </div>
+                </div>
+                                <div class="card-footer bg-white">
+                    <ul class="pagination pagination-sm justify-content-center mb-0"
+                        id="userPagination"></ul>
+                </div>
+            </div>
+
+        </section>
+
+                <section id="hazardsSection" class="d-none">
+
+            <h4 class="fw-bold mb-4">🚧 신고 관리</h4>
+
+            <div class="card shadow-sm">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                    <span class="fw-bold">전체 신고</span>
+                    <span class="badge bg-secondary" id="hazardTotalBadge">-</span>
+                </div>
+                <div class="card-body p-0">
+
+                    <ul class="nav nav-tabs px-3 pt-2" id="hazardStatusTabs">
+                        <li class="nav-item">
+                            <button class="nav-link active" data-status="">전체</button>
+                        </li>
+                        <li class="nav-item">
+                            <button class="nav-link" data-status="접수">접수</button>
+                        </li>
+                        <li class="nav-item">
+                            <button class="nav-link" data-status="처리중">처리중</button>
+                        </li>
+                        <li class="nav-item">
+                            <button class="nav-link" data-status="완료">완료</button>
+                        </li>
+                    </ul>
+
+                    <div class="text-center py-3 d-none" id="hazardSpinner">
+                        <div class="spinner-border text-primary" role="status"></div>
+                    </div>
+
+                    <div class="table-responsive d-none" id="hazardTableWrap">
+                        <table class="table table-striped table-hover table-sm mb-0">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>종류</th>
+                                    <th>신고자</th>
+                                    <th>위치 (도로명)</th>
+                                    <th>심각도</th>
+                                    <th>상태</th>
+                                    <th>신고일</th>
+                                    <th>관리</th>
+                                </tr>
+                            </thead>
+                            <tbody id="hazardTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="card-footer bg-white">
+                    <ul class="pagination pagination-sm justify-content-center mb-0"
+                        id="hazardPagination"></ul>
+                </div>
+            </div>
+
+        </section>
+    </div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+<script src="/static/js/api.js"></script>
+
+<script>
+const USER_PAGE_SIZE   = 15;
+const HAZARD_PAGE_SIZE = 15;
+
+let userSearchKeyword = "";
+
+let hazardStatusFilter = "";
+
+const STATUS_OPTIONS = ["접수", "처리중", "완료"];
+
+const STATUS_BADGE = {
+    "접수"  : "text-bg-danger",
+    "처리중": "text-bg-warning",
+    "완료"  : "text-bg-success",
+};
+
+function checkAdminAccess() {
+    const token = getToken();
+    if (!token) {
+        alert("관리자 로그인이 필요합니다.");
+        window.location.href = "/static/admin_login.html";
+        return false;
+    }
+    const payload = getPayload();
+    if (!payload) {
+        alert("유효하지 않은 토큰입니다.");
+        window.location.href = "/static/admin_login.html";
+        return false;
+    }
+    if (payload.role !== "admin") {
+        alert("관리자 권한이 필요합니다.");
+        window.location.href = "/static/admin_login.html";
+        return false;
+    }
+    document.getElementById("adminNameDisplay").textContent =
+        `👤 관리자 (ID: ${payload.user_id})`;
+    return true;
+}
+
+function esc(value) {
+    return String(value ?? "")
+        .replaceAll("&", "&amp;").replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;").replaceAll('"', "&quot;");
+}
+
+function showSection(name, el) {
+    ["statsSection", "usersSection", "hazardsSection"]
+        .forEach(id => document.getElementById(id).classList.add("d-none"));
+
+    document.getElementById(`${name}Section`).classList.remove("d-none");
+
+    document.querySelectorAll("#sidebar .nav-link")
+        .forEach(a => a.classList.remove("active"));
+    if (el) el.classList.add("active");
+
+    const names = { stats: "통계 대시보드", users: "회원 관리", hazards: "신고 관리" };
+    document.getElementById("breadcrumbCurrent").textContent = names[name] || name;
+
+    const offcanvas = bootstrap.Offcanvas.getInstance(document.getElementById("mobileSidebar"));
+    if (offcanvas) offcanvas.hide();
+}
+
+async function loadSummaryCards() {
+    try {
+        const s = await apiGet("/admin/stats/summary");
+
+        document.getElementById("todayHazards").textContent  = s.today_hazards.toLocaleString();
+        document.getElementById("totalUsers").textContent    = s.total_users.toLocaleString();
+        document.getElementById("totalHazards").textContent  = s.total_hazards.toLocaleString();
+        document.getElementById("urgentHazards").textContent = s.urgent_hazards.toLocaleString();
+
+    } catch (error) {
+        console.error("통계 카드 로드 실패:", error.message);
+    }
+}
+
+async function loadTypeChart() {
+    try {
+        const data = await apiGet("/admin/stats/by-type");
+
+        document.getElementById("typeSpinner").classList.add("d-none");
+        document.getElementById("typeChartWrap").classList.remove("d-none");
+
+        const labels = data.map(d => d.type);
+        const values = data.map(d => d.count);
+
+        new Chart(document.getElementById("typeChart"), {
+            type: "bar",
+            data: {
+                labels,
+                datasets: [{
+                    label: "신고 건수",
+                    data: values,
+                    backgroundColor: "rgba(13,110,253,0.7)",
+                    borderRadius: 6,
+                }],
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: { y: { beginAtZero: true } },
+            },
+        });
+    } catch (e) {
+        document.getElementById("typeSpinner").innerHTML =
+            `<div class="text-danger small">로드 실패: ${esc(e.message)}</div>`;
+    }
+}
+
+async function loadStatusChart() {
+    try {
+        const data = await apiGet("/admin/stats/by-status");
+
+        document.getElementById("statusSpinner").classList.add("d-none");
+        document.getElementById("statusChartWrap").classList.remove("d-none");
+
+        const labels = data.map(d => d.status);
+        const values = data.map(d => d.count);
+
+        new Chart(document.getElementById("statusChart"), {
+            type: "doughnut",
+            data: {
+                labels,
+                datasets: [{
+                    data: values,
+                    backgroundColor: ["#dc3545", "#ffc107", "#198754"],
+                }],
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                plugins: { legend: { position: "bottom" } },
+            },
+        });
+    } catch (e) {
+        document.getElementById("statusSpinner").innerHTML =
+            `<div class="text-danger small">로드 실패: ${esc(e.message)}</div>`;
+    }
+}
+
+async function loadUsers(page = 1, keyword = "") {
+    document.getElementById("userSpinner").classList.remove("d-none");
+    document.getElementById("userTableWrap").classList.add("d-none");
+    document.getElementById("userEmpty").classList.add("d-none");
+
+    try {
+        const url = keyword
+            ? `/admin/users?page=${page}&size=${USER_PAGE_SIZE}&search=${encodeURIComponent(keyword)}`
+            : `/admin/users?page=${page}&size=${USER_PAGE_SIZE}`;
+        const data = await apiGet(url);
+
+        document.getElementById("userTotalBadge").textContent = `총 ${data.total}명`;
+
+        if (data.items.length === 0) {
+            document.getElementById("userEmpty").classList.remove("d-none");
+        } else {
+            const tbody = document.getElementById("userTableBody");
+            tbody.innerHTML = data.items.map(u => `
+                <tr>
+                    <td class="text-muted">${u.id}</td>
+                    <td>${esc(u.email)}</td>
+                    <td>${esc(u.name)}</td>
+                    <td>
+                                                <span class="badge ${u.role === "admin" ? "text-bg-danger" : "text-bg-secondary"}">
+                            ${esc(u.role)}
+                        </span>
+                    </td>
+                    <td class="small">${esc(u.provider)}</td>
+                    <td class="small">${fmtDate(u.created_at)}</td>
+                </tr>
+            `).join("");
+            document.getElementById("userTableWrap").classList.remove("d-none");
+        }
+
+        renderPagination("userPagination", data.total, page, USER_PAGE_SIZE,
+            p => loadUsers(p, userSearchKeyword));
+
+    } catch (e) {
+        document.getElementById("userTableWrap").innerHTML =
+            `<div class="alert alert-danger m-3">로드 실패: ${esc(e.message)}</div>`;
+        document.getElementById("userTableWrap").classList.remove("d-none");
+    } finally {
+        document.getElementById("userSpinner").classList.add("d-none");
+    }
+}
+
+async function loadHazards(page = 1) {
+    document.getElementById("hazardSpinner").classList.remove("d-none");
+    document.getElementById("hazardTableWrap").classList.add("d-none");
+
+    try {
+        const url = hazardStatusFilter
+            ? `/admin/hazards?page=${page}&size=${HAZARD_PAGE_SIZE}&status=${encodeURIComponent(hazardStatusFilter)}`
+            : `/admin/hazards?page=${page}&size=${HAZARD_PAGE_SIZE}`;
+        const data = await apiGet(url);
+        document.getElementById("hazardTotalBadge").textContent = `총 ${data.total}건`;
+
+        document.getElementById("hazardTableBody").innerHTML =
+            data.items.map(h => `
+                <tr>
+                    <td class="text-muted">${h.id}</td>
+                    <td>${esc(h.type)}</td>
+                    <td class="small">${esc(h.reporter_name || h.reporter_email || "비로그인")}</td>
+                    <td class="small">${fmtLocation(h)}</td>
+                    <td>${h.severity}/5</td>
+                    <td>
+                        <span class="badge ${STATUS_BADGE[h.status] || "text-bg-secondary"}"
+                              id="statusBadge-${h.id}">
+                            ${esc(h.status)}
+                        </span>
+                    </td>
+                    <td class="small">${fmtDate(h.created_at)}</td>
+                    <td>
+                                                <select class="form-select form-select-sm"
+                                style="min-width:96px;"
+                                data-prev="${esc(h.status)}"
+                                onchange="updateStatus(${h.id}, this)">
+                            ${STATUS_OPTIONS.map(s => `
+                                <option value="${s}" ${s === h.status ? "selected" : ""}>${s}</option>
+                            `).join("")}
+                        </select>
+                    </td>
+                </tr>
+            `).join("");
+
+        document.getElementById("hazardTableWrap").classList.remove("d-none");
+        renderPagination("hazardPagination", data.total, page,
+            HAZARD_PAGE_SIZE, loadHazards);
+
+    } catch (e) {
+        document.getElementById("hazardSpinner").innerHTML =
+            `<div class="alert alert-danger mx-3">로드 실패: ${esc(e.message)}</div>`;
+    } finally {
+        document.getElementById("hazardSpinner").classList.add("d-none");
+    }
+}
+
+function fmtLocation(h) {
+    if (h.road_address) return esc(h.road_address);
+
+    if (h.latitude != null && h.longitude != null) {
+        return `${h.latitude.toFixed(4)}, ${h.longitude.toFixed(4)}`;
+    }
+
+    return "—";
+}
+
+async function updateStatus(hazardId, selectEl) {
+    const newStatus = selectEl.value;
+    const prev      = selectEl.dataset.prev;
+
+    if (newStatus === prev) return;
+
+    selectEl.disabled = true;
+
+    try {
+        await apiPatch(`/hazards/${hazardId}/status`, { status: newStatus });
+
+        selectEl.dataset.prev = newStatus;
+        const badge = document.getElementById(`statusBadge-${hazardId}`);
+        badge.textContent = newStatus;
+        badge.className   = `badge ${STATUS_BADGE[newStatus] || "text-bg-secondary"}`;
+        showToast(`#${hazardId} 상태를 '${newStatus}'(으)로 변경했습니다`, "success");
+
+        if (hazardStatusFilter && newStatus !== hazardStatusFilter) {
+            loadHazards(1);
+        }
+
+    } catch (e) {
+        selectEl.value = prev;
+        showToast(`상태 변경 실패: ${e.message}`, "danger");
+
+    } finally {
+        selectEl.disabled = false;
+    }
+}
+
+function renderPagination(ulId, total, currentPage, pageSize, loadFn) {
+    const totalPages = Math.ceil(total / pageSize);
+    const ul = document.getElementById(ulId);
+    if (totalPages <= 1) { ul.innerHTML = ""; return; }
+
+    let html = "";
+    for (let i = 1; i <= totalPages; i++) {
+        html += `
+            <li class="page-item ${i === currentPage ? "active" : ""}">
+                <button class="page-link" onclick="(${loadFn.toString()})(${i})">
+                    ${i}
+                </button>
+            </li>`;
+    }
+    ul.innerHTML = html;
+}
+
+function fmtDate(s) {
+    if (!s) return "—";
+    return String(s).slice(0, 16).replace("T", " ");
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+    if (!checkAdminAccess()) return;
+
+    loadSummaryCards();
+    loadTypeChart();
+    loadStatusChart();
+
+    document.getElementById("logoutBtn").addEventListener("click", () => {
+        removeToken();
+        window.location.href = "/static/admin_login.html";
+    });
+
+    document.getElementById("userSearchBtn").addEventListener("click", () => {
+        userSearchKeyword = document.getElementById("userSearchInput").value.trim();
+        loadUsers(1, userSearchKeyword);
+    });
+
+    document.getElementById("userSearchInput").addEventListener("keydown", e => {
+        if (e.key === "Enter") {
+            userSearchKeyword = e.target.value.trim();
+            loadUsers(1, userSearchKeyword);
+        }
+    });
+
+    document.querySelectorAll("#hazardStatusTabs .nav-link").forEach(tab => {
+        tab.addEventListener("click", () => {
+            document.querySelectorAll("#hazardStatusTabs .nav-link")
+                .forEach(b => b.classList.remove("active"));
+            tab.classList.add("active");
+
+            hazardStatusFilter = tab.dataset.status;
+            loadHazards(1);
+        });
+    });
+
+    document.querySelectorAll("#sidebar .nav-link").forEach(link => {
+        link.addEventListener("click", () => {
+            const section = link.textContent.trim();
+            if (section.includes("회원")) loadUsers(1);
+            if (section.includes("신고")) loadHazards(1);
+        });
+    });
+});
+</script>
+</body>
+</html>
